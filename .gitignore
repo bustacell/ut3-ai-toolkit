@@ -1,0 +1,9 @@
+# per-user / generated
+config.json
+output/
+runtime/
+logs/
+__pycache__/
+*.pyc
+private-terms.txt
+config.json.bak

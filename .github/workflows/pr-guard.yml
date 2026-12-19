@@ -1,0 +1,22 @@
+# Shared file of the UT AI toolkits: one copy serves several games. Change it in the toolkit core, then sync.
+# Checks every pull request with tools/pr_guard.py: branch behind its base, mass deletions, game files added.
+name: PR guard
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+permissions:
+  contents: read
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+          fetch-depth: 0
+      - name: Check the branch
+        env:
+          BASE: origin/${{ github.event.pull_request.base.ref }}
+          PR_GUARD_ALLOW_DELETIONS: ${{ contains(github.event.pull_request.labels.*.name, 'allow-deletions') && '1' || '0' }}
+        run: python3 tools/pr_guard.py --base "$BASE"
