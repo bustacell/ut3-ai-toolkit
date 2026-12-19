@@ -18,7 +18,7 @@
 Tools for Unreal Tournament 3, built the same way as the UT99, UT2003, UT2004 and UT4 AI Toolkits but kept apart
 from them (different engine generation, different file formats).
 
-**Status: the map atlas works.** It draws top-down floor plans (PNG + SVG) of every stock UT3 map, Titan Pack
+**Status: the map atlas and map generation work.** The atlas draws top-down floor plans (PNG + SVG) of every stock UT3 map, Titan Pack
 included, with items, spawns, flags, Warfare nodes and links, vehicles, teleporters, jump pads, lifts and the bots'
 paths, and exports them as website data.
 
@@ -44,6 +44,33 @@ Known limits: most power cores hover over a gap in the plan (their pedestal is p
 paths across water have no floor under them, and the map file does not say which team owns which power
 core (the plan colours the first one red).
 
+## Maps from code
+
+A Python program describes the map (rooms, ramps, lights, items, bot paths); the UT3 editor builds it, and a checker
+compares the result with the program.
+
+```powershell
+python tools\mapgen\arena.py output\mapgen\DM-AIFoundry.t3d                              # example: a two-level arena
+.\tools\mapgen\Build-Map.ps1 -T3D output\mapgen\DM-AIFoundry.t3d -Map DM-AIFoundry      # about half a minute
+.\tools\mapgen\Play-Map.ps1 -Map DM-AIFoundry                                          # a match with bots, pictures
+```
+
+The editor window opens for the build and closes again; it is driven without your mouse or keyboard. The map lands in
+`Documents\My Games\Unreal Tournament 3\UTGame\Unpublished\CookedPC\CustomMaps`, not in the install. To play it
+yourself, start UT3 with `-useunpublished`:
+
+```powershell
+UT3.exe "DM-AIFoundry?Game=UTGame.UTDeathmatch?NumPlay=5" -useunpublished
+```
+
+To share a map, pass on the one `.ut3` file. Other players put it in
+`Documents\My Games\Unreal Tournament 3\UTGame\Published\CookedPC\CustomMaps` (create the folder when it is missing)
+and need no extra start option. The file only refers to the game's own materials and models.
+
+`tools\mapgen\t3d.py` has the shapes (boxes, ramps, prisms, pyramids, stairs), lights, stock meshes, items and jump
+pads, flag bases and team starts for CTF maps. `Film-Map.ps1` takes pictures from camera points in the map, flies through
+it or films a bot match (compile its camera once with `Build-ForgeCam.ps1`). In an agent, `/map-gen` follows the whole way from an idea to a tested map.
+
 ## Looking into a package
 
 ```powershell
@@ -58,7 +85,7 @@ properties. `lzo1x.py` is a pure-Python LZO1X decompressor; when `python-lzo` is
 
 ## Plan
 
-Bot film and map generation through the UT3 editor.
+Bot film.
 
 ## Credits
 

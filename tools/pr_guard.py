@@ -41,6 +41,9 @@ def check(base, head='HEAD', max_deletions=20, allow_deletions=False):
     """(failures, notes) as lists of readable lines."""
     fails, notes = [], []
     behind = int(git('rev-list', '--count', f'{head}..{base}').strip() or 0)
+    if behind and not git('rev-list', f'{base}..{head}').strip():
+        notes.append(f'nothing left to merge: {base} already contains this branch (merged while this check was starting)')
+        return fails, notes
     if behind:
         fails.append(f'the branch is {behind} commit(s) behind {base}: merge or rebase {base} into it first')
     rows = [l.split('\t') for l in git('diff', '--name-status', '--no-renames', f'{base}...{head}').splitlines() if l]

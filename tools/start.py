@@ -131,6 +131,7 @@ def main(argv=None):
         print('  fix the lines above, then run this check again')
     else:
         print('  python tools/atlas/map_atlas.py DM-Deck --paths   a first floor plan (only reads your install)')
+        print('  python tools/mapgen/arena.py output/mapgen/DM-AIFoundry.t3d   the example map (README: Maps from code)')
     print('  README.md lists everything else')
     return 0
 
