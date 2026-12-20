@@ -73,3 +73,17 @@ jobs:
           } > notes.md
           gh release create "$tag" "$zip" --title "UT3 AI Toolkit $tag" --notes-file notes.md \
             --target "$GITHUB_SHA" --latest
+
+      # The website keeps a copy of the release list. This asks it to refresh now instead of at its next 6-hour run.
+      # Needs the repository secret SITE_DISPATCH_TOKEN (a token for the website repository only); without it, or if
+      # the call fails, the release is still fine.
+      - name: Refresh the release list on the website
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ secrets.SITE_DISPATCH_TOKEN }}
+        run: |
+          if [ -z "$GH_TOKEN" ]; then
+            echo "SITE_DISPATCH_TOKEN is not set, skipped"; exit 0
+          fi
+          gh api "repos/$GITHUB_REPOSITORY_OWNER/$GITHUB_REPOSITORY_OWNER.github.io/dispatches" \
+            -f event_type=toolkit-release -f "client_payload[repo]=$GITHUB_REPOSITORY"
