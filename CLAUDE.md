@@ -8,7 +8,7 @@ into this repo, and never point it at their repos. Ports from them are copied an
   the game's ini files. Generated maps go to the user's own UT3 documents folder, never into the install.
 - Privacy: `.githooks\pre-commit` runs `tools\check_private.py` (enable with `git config core.hooksPath .githooks`).
   Nothing personal in Git; never bypass the hook.
-- Skills: `.claude\skills\start` (first steps), `map-atlas` and `map-gen`; `.agents\skills` points Codex to them, keep both in sync.
+- Skills: `.claude\skills\start` (first steps), `map-atlas`, `map-gen` and `bot-film`; `.agents\skills` points Codex to them, keep both in sync.
 - Map atlas: `tools\atlas\map_atlas.py` (batch) runs `atlas_read.py` (map to JSON; uses `ue3pkg.py`, `ue3geo.py`,
   `sight.py`, `levels.py`, `map_info.py`), then `atlas_draw.py`; `site_export.py` writes the website data.
 - `levels.py`, `atlas_draw.py`, `site_export.py` and the other files whose first line says "Shared file" come from
@@ -16,6 +16,8 @@ into this repo, and never point it at their repos. Ports from them are copied an
 - Map generation: a program like `tools\mapgen\arena.py` writes a `.t3d` with `t3d.py`; `Build-Map.ps1` builds it in
   the UT3 editor and runs `check_map.py`; `Play-Map.ps1` plays it with bots and takes pictures. Format and editor
   traps are in `.claude\skills\map-gen\SKILL.md`.
+- Bot film: `Film-Map.ps1` records a match directed by the ForgeCam mutator (`Build-ForgeCam.ps1` after each change of its
+  `.uc` files), `film_pick.py` cuts the reel. `film_pick.py`, `loop_rec.py` and `Complete-Take.ps1` are shared files.
 - Check after a change to the reader: path nodes and the points between them should have floor beneath. Exceptions
   are water (also nodes about 50 uu above its surface), low gravity, moving bridges, vehicle spawns in the air and
   power cores.

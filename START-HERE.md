@@ -60,6 +60,7 @@ Some prompts to copy:
 - `/map-atlas Draw every Warfare map and tell me which has the most vehicles.`
 - `/map-gen Build the example arena and play it with bots.`
 - `/map-gen Make a small deathmatch map with a pit in the middle and the shield belt at the bottom.`
+- `/bot-film Film eight Godlike bots on DM-Deck and cut the best 30 seconds.`
 - `Something went wrong. Read the last error and fix it.`
 
 Your own maps work too, as long as their `.ut3` file lies somewhere under `UTGame\CookedPC`.
@@ -82,6 +83,6 @@ PowerShell window). `python tools/start.py` checks your setup and prints the nex
 ## Words you will see
 
 - **Agent**: an AI that can read files and run commands on your PC, with your permission.
-- **Skill**: a written recipe the agent follows, started with `/name` (`/start`, `/map-atlas`, `/map-gen`), or `$name` in Codex.
+- **Skill**: a written recipe the agent follows, started with `/name` (`/start`, `/map-atlas`, `/map-gen`, `/bot-film`), or `$name` in Codex.
 - **Path nodes**: the invisible points bots walk between. `--paths` draws them.
 - **config.json**: your local settings (where UT3 is installed). It stays on your PC.

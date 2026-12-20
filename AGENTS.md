@@ -16,6 +16,7 @@ Workflows (skills). Each Codex skill in `.agents/skills/` points to the shared w
 agents follow the same steps. In Codex, start one with `$name`; in Claude Code with `/name`.
 - **`$map-atlas`**: `.agents/skills/map-atlas/SKILL.md` points to `.claude/skills/map-atlas/SKILL.md`.
 - **`$map-gen`**: `.agents/skills/map-gen/SKILL.md` points to `.claude/skills/map-gen/SKILL.md`.
+- **`$bot-film`**: `.agents/skills/bot-film/SKILL.md` points to `.claude/skills/bot-film/SKILL.md`.
 - **`$start`**: `.agents/skills/start/SKILL.md` points to `.claude/skills/start/SKILL.md`.
 
 New here? Run `$start`: it checks Python, the packages and the game folder (`python tools/start.py`), draws a first

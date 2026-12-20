@@ -18,7 +18,7 @@
 Tools for Unreal Tournament 3, built the same way as the UT99, UT2003, UT2004 and UT4 AI Toolkits but kept apart
 from them (different engine generation, different file formats).
 
-**Status: the map atlas and map generation work.** The atlas draws top-down floor plans (PNG + SVG) of every stock UT3 map, Titan Pack
+**Status: the map atlas, map generation and bot films work.** The atlas draws top-down floor plans (PNG + SVG) of every stock UT3 map, Titan Pack
 included, with items, spawns, flags, Warfare nodes and links, vehicles, teleporters, jump pads, lifts and the bots'
 paths, and exports them as website data.
 
@@ -71,6 +71,20 @@ and need no extra start option. The file only refers to the game's own materials
 pads, flag bases and team starts for CTF maps. `Film-Map.ps1` takes pictures from camera points in the map, flies through
 it or films a bot match (compile its camera once with `Build-ForgeCam.ps1`). In an agent, `/map-gen` follows the whole way from an idea to a tested map.
 
+## Bot film
+
+A director follows the bots, on foot and in vehicles, and cuts to whoever is fighting or carrying the flag; the recorder
+films the game window; a picker turns the best moments into a highlight reel.
+
+```powershell
+.\tools\mapgen\Build-ForgeCam.ps1                                              # once: compiles the camera
+.\tools\mapgen\Film-Map.ps1 -Map DM-Deck -Seconds 120 -Bots 8 -Skill 7 -Sound  # a match, filmed with the game's sound
+python tools\mapgen\film_pick.py reel.mp4 take1.mp4 take2.mp4 --seconds 60      # the best moments
+```
+
+Needs ffmpeg 8 or newer and `python -m pip install opencv-python soundcard`. Every kill is logged, so the reel prefers
+clips with kills on camera. In an agent, type `/bot-film`.
+
 ## Looking into a package
 
 ```powershell
@@ -82,10 +96,6 @@ python -m unittest discover -s tests                       # tests on made-up da
 `ue3pkg.py` reads UE3 packages: the summary, LZO or zlib compressed chunks, names, imports, exports and tagged
 properties. `lzo1x.py` is a pure-Python LZO1X decompressor; when `python-lzo` is installed it is used instead.
 `ue3geo.py` reads the geometry, `sight.py` does the line-of-sight test, `atlas_read.py` puts a map together.
-
-## Plan
-
-Bot film.
 
 ## Credits
 

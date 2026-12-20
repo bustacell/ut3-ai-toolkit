@@ -48,6 +48,7 @@ Offer three or four prompts they can type next, adapted to what worked:
 - "/map-atlas Draw CTF-Coret and CTF-Hydrosis and compare their routes to the flags."
 - "/map-atlas Where are the shield belt and the damage amplifier on DM-Deck, and how far apart are they?"
 - "/map-atlas Draw every Warfare map and tell me which has the most vehicles."
+- "/bot-film Film eight bots on DM-Deck and cut the best 30 seconds." (the game takes the screen for a few minutes)
 - "/map-gen Build the example arena and play it with bots." (the UT3 editor and then the game open by themselves)
 
 Point them to START-HERE.md for the full list and the README for the details. Finish with one line on what is now

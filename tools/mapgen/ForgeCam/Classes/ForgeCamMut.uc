@@ -5,7 +5,9 @@
 //   ?ForgeShots=1      a screenshot from every Note with Tag=ForgeCam (Text "label fov=95"), then quit
 //   ?ForgeFly=<uu/s>   a smooth flight through the Notes with Tag=ForgeFly (Text "fly 3"; FOV from the first), then quit
 //   ?ForgeFilm=<s>     a director that follows the bots and cuts to the one who fights or carries a flag, then quit
+//                      (cuts, kills and the game's speed go to the log as "ForgeFilm ..." lines, film_pick.py reads them)
 // ?ForgeSpeed=<0.1..1>: the whole game runs slower by this factor, so a live recording misses nothing.
+// ?ForgeMusic=1: leave the map's music on while filming (off by default: cut music sounds broken in a reel).
 // ?ForgeSettle=<s>: wait before the start (default 8). ?ForgeDist=<uu>: distance of the bot camera (default 210).
 //=============================================================================
 class ForgeCamMut extends UTMutator;
@@ -16,13 +18,14 @@ var array<Note> Views, Path;
 var array<float> PathLen;
 var float FlySpeed, FilmTime, Settle, Dist, T, Began, CutAt, LostAt, GameRate;
 var int Idx;
-var bool bRun, bShots, bPosed, bNewShot;
+var bool bRun, bShots, bPosed, bNewShot, bMusic;
 var Pawn Who;
 var vector CamPos, CamLook;
 
 function InitMutator(string Options, out string ErrorMessage)
 {
     Super.InitMutator(Options, ErrorMessage);
+    bMusic = class'GameInfo'.static.ParseOption(Options, "ForgeMusic") == "1";
     bShots = class'GameInfo'.static.ParseOption(Options, "ForgeShots") == "1";
     FlySpeed = float(class'GameInfo'.static.ParseOption(Options, "ForgeFly"));
     FilmTime = float(class'GameInfo'.static.ParseOption(Options, "ForgeFilm"));
@@ -57,6 +60,8 @@ function Prepare()
         return;
     if (WorldInfo.Game.bWaitingToStartMatch && FilmTime > 0)
         WorldInfo.Game.StartMatch();
+    if (FilmTime > 0 && !bMusic)
+        PC.SetAudioGroupVolume('Music', 0.0);
     if (PC.myHUD != None)
         PC.myHUD.bShowHUD = false;
     if (Cam == None)
@@ -88,6 +93,11 @@ function Prepare()
     bRun = true;
     Began = WorldInfo.TimeSeconds;
     `log("ForgeCam start");
+    if (FilmTime > 0)
+    {
+        Spawn(class'ForgeKills').Listen(self);
+        `log("ForgeFilm rate" @ WorldInfo.TimeDilation);     // game seconds per real second
+    }
     if (bShots)
         SetTimer(0.7, true, 'NextShot');
 }
@@ -166,9 +176,9 @@ function Fly(float DeltaTime)
 function float Worth(UTBot B)
 {
     local float W;
-    local UTPawn P;
+    local Pawn P;
 
-    P = UTPawn(B.Pawn);
+    P = B.Pawn;          // on foot or in a vehicle
     if (P == None || P.Health <= 0)
         return -1;
     W = FRand();
@@ -176,6 +186,8 @@ function float Worth(UTBot B)
         W += 3 - FMin(2, VSize(B.Enemy.Location - P.Location) / 1200);
     if (UTPlayerReplicationInfo(B.PlayerReplicationInfo) != None && UTPlayerReplicationInfo(B.PlayerReplicationInfo).bHasFlag)
         W += 3;
+    if (B.Enemy == None && VSize(P.Velocity) < 60)      // waiting, or parked in a vehicle
+        W -= 0.9;
     if (P == Who)
         W -= 1.5;
     return W;
@@ -185,7 +197,7 @@ function Director(float DeltaTime)
 {
     local UTBot B;
     local Pawn Best;
-    local float W, Top, K;
+    local float W, Top, K, Away;
     local vector Dir, Want, HitLoc, HitNorm, Head, Aim;
 
     if (WorldInfo.TimeSeconds - Began > FilmTime)
@@ -201,6 +213,8 @@ function Director(float DeltaTime)
         if (WorldInfo.TimeSeconds - LostAt > 1.1)      // stay on a fallen bot for a moment
             CutAt = 0;
     }
+    else if (Who.Controller == None && LostAt == 0)     // the bot changed into or out of a vehicle
+        CutAt = 0;
     if (WorldInfo.TimeSeconds > CutAt)
     {
         Top = -1;
@@ -229,10 +243,11 @@ function Director(float DeltaTime)
         Dir = Normal(Who.Controller.Enemy.Location - Who.Location);
     Dir.Z *= 0.35;
     Dir = Normal(Dir);
-    Want = Head - Dir * Dist + vect(0,0,38) + (Dir cross vect(0,0,1)) * 46;
+    Away = Vehicle(Who) != None ? Dist + 2.2 * Who.GetCollisionRadius() : Dist;
+    Want = Head - Dir * Away + vect(0,0,38) + (Dir cross vect(0,0,1)) * 46;
     if (Trace(HitLoc, HitNorm, Want, Head, false, vect(14,14,14)) != None)
         Want = HitLoc + HitNorm * 4;
-    Aim = Head + Dir * 420;
+    Aim = Who.Location + vect(0,0,8) + Dir * 300;       // low enough to keep the whole bot in the picture
     K = bNewShot ? 1.0 : FMin(1, DeltaTime * 5.5);
     CamPos += (Want - CamPos) * K;
     CamLook += (Aim - CamLook) * (bNewShot ? 1.0 : FMin(1, DeltaTime * 4));

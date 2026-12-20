@@ -22,13 +22,17 @@ try {
         $_; if ($_ -match '^\[ModPackages\]') { 'ModPackages=ForgeCam' } }
     Set-Content -LiteralPath $ini -Value $text
     $p = Start-Process -FilePath (Join-Path $bin 'UT3.exe') -ArgumentList 'make -useunpublished -unattended -forcelogflush -auto' -WorkingDirectory $bin -PassThru
-    # the compiler window stays open when it is done: the finished .u is the sign to close it
+    # the compiler window stays open when it is done: the finished .u or the result line is the sign to close it
+    $log = Join-Path $user 'Logs\Launch.log'
+    $began = Get-Date
     $deadline = (Get-Date).AddSeconds(240)
-    while (-not $p.HasExited -and (Get-Date) -lt $deadline -and -not (Test-Path -LiteralPath $u)) { Start-Sleep 1 }
+    while (-not $p.HasExited -and (Get-Date) -lt $deadline -and -not (Test-Path -LiteralPath $u) -and
+           -not ((Get-Item -LiteralPath $log -ErrorAction SilentlyContinue).LastWriteTime -gt $began -and
+                 (Select-String -LiteralPath $log -Pattern 'Failure - \d+ error' -Quiet -ErrorAction SilentlyContinue))) { Start-Sleep 1 }
     Start-Sleep 4
     if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force; [void]$p.WaitForExit(10000) }
 } finally { [IO.File]::WriteAllBytes($ini, $before) }
 Get-ChildItem (Join-Path $user 'Logs') -Filter '*.log' | Sort-Object LastWriteTime | Select-Object -Last 1 | Get-Content |
-    Select-String -Pattern 'Error|Warning,|Compile|Success|Failure' | Select-Object -Last 15 | ForEach-Object Line
+    Select-String -Pattern '\.uc\(\d+\)|Success -|Failure -' | Select-Object -Last 15 | ForEach-Object Line
 if (-not (Test-Path -LiteralPath $u)) { throw 'ForgeCam.u was not built, see the lines above' }
 "built $u"
