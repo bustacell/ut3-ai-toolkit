@@ -38,9 +38,8 @@ lamps, crates, jump pads, weapons, armour and a path-node grid). `t3d.py` is the
    `Documents\My Games\Unreal Tournament 3\UTGame\Published\CookedPC\CustomMaps`. Never upload it yourself.
 
 Light makes the map: one lamp per ceiling bay at 0.7 to 1, and strong colours (brightness 3 to 4) at the ends so players
-know where they are. Even, bright light everywhere looks flat. If a map with a sky light comes out flat and washed out,
-remove the sky light: in a closed hall, 0.05 and 0.012 both brightened every surface by the same large amount. A few wide
-lights with `shadows=False` at 0.1 to 0.2 keep the corners from going black instead.
+know where they are. Even, bright light everywhere looks flat. A weak sky light (0.05 to 0.15) keeps the corners from going
+black, and so do a few wide lights with `shadows=False` at 0.1 to 0.2.
 
 ## Capture the flag
 
@@ -82,7 +81,9 @@ picture's right and down, here for a floor seen while looking along +x (Unreal i
   material and light. Always use Build All in the editor, as the script does. The map checker does not see this; the
   pictures do.
 - A light's component must say `UseDirectLightMap=True`, `CastDynamicShadows=False` and static only, or the light is
-  not baked and throws hard black shadows. Naming the engine's template with `Archetype=` crashes the editor on saving.
+  not baked and throws hard black shadows. It must also name the engine's template and take its place in `Components`, or
+  the game adds a second lamp of brightness 1 while it loads: maps built before that was known look flat and pale, whatever
+  their lamps say. `t3d.py` does both.
 - A `CSG_Active` builder brush in the `.t3d` crashes the import. `MAP IMPORT` in a commandlet crashes too.
 - A material only sticks when it is loaded before the brush: `t3d.py` puts one actor that refers to all of them first.
 - The editor's `MAP EXPORT` closes it with an error, and `OBJ SAVEPACKAGE` writes an empty map. To see the editor's own

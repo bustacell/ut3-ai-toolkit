@@ -307,18 +307,32 @@ End Actor""")
         """Rotation (degrees) that faces `to`, level: for player starts."""
         return (0, math.degrees(math.atan2(to[1] - frm[1], to[0] - frm[0])) % 360, 0)
 
+    light_scale = 2.0             # brightness in the plans is what it was while every lamp was baked twice (see _light)
+    pickup_lights = True          # the small lamps stock UT3 maps put over their pickups
+
+    def pickup_light(self, cls, loc):
+        if self.pickup_lights:
+            self.actor(cls, loc)
+
     def _light(self, cls, loc, props):
         i = self.counts.get(cls, 0)
         comp = f"{cls}Component_{i}"
-        # what stock lights inherit from their template. Naming the template (Archetype=) instead crashes the editor
-        # on saving: the cooked Engine.u has no server/client flags on it.
-        props = dict(props, UseDirectLightMap="True", CastDynamicShadows="False",
-                     LightAffectsClassification="LAC_STATIC_AFFECTING",
-                     LightingChannels="(bInitialized=True,BSP=True,Static=True,Dynamic=False)")
-        obj = [f"Begin Object Class={cls}Component Name={cls}Component0 ObjName={comp}"]
-        obj += [f"   {k}={v}" for k, v in props.items()] + ["End Object"]
+        # Lamps name their template like the ones in stock maps. Without it the game adds a second sun and sky light of
+        # brightness 1 while it loads the map.
+        arch = f"{cls}Component'Engine.Default__{cls}:{cls}Component0'"
+        props = {**dict(UseDirectLightMap="True", CastDynamicShadows="False",
+                        LightAffectsClassification="LAC_STATIC_AFFECTING",
+                        LightingChannels="(bInitialized=True,BSP=True,Static=True,Dynamic=False)"), **props}
+        for k in ("Brightness", "LowerBrightness"):
+            if k in props:
+                props[k] = f"{float(props[k]) * self.light_scale:.4f}"
+        obj = [f"Begin Object Class={cls}Component Name={cls}Component0 ObjName={comp} Archetype={arch}"]
+        obj += [f"   {k}={v}" for k, v in props.items()] + [f'   Name="{comp}"', f"   ObjectArchetype={arch}", "End Object"]
         ref = f"{cls}Component'{comp}'"
-        return self.actor(cls, loc, objects=obj, LightComponent=ref, **{"Components(0)": ref})
+        # Every lamp actor is born with a lamp of its own in this place of its component list. Anywhere else, ours would only
+        # join it: all light baked twice, and "lighting needs to be rebuilt" on the screen.
+        slot = {"PointLight": 2, "SpotLight": 4}.get(cls, 1)
+        return self.actor(cls, loc, objects=obj, LightComponent=ref, **{f"Components({slot})": ref})
 
     def light(self, loc, radius=1024, bright=1.0, color=(255, 255, 255), falloff=2.0, shadows=True):
         """Baked point light. Stock maps: radius 256 to 512 for accents, 800 and more for halls, brightness 1 to 3.
@@ -380,16 +394,16 @@ End Actor""")
     def weapon(self, cls, x, y, floor):
         """cls: UTWeap_RocketLauncher, UTWeap_BioRifle_Content (the bio rifle lives in UTGameContent), ..."""
         pkg = "UTGameContent" if cls.endswith("_Content") else "UTGame"
-        self.actor("UTWeaponPickupLight", (x, y, floor + 32))
+        self.pickup_light("UTWeaponPickupLight", (x, y, floor + 32))
         return self.actor("UTWeaponPickupFactory", (x, y, floor + 44), WeaponPickupClass=f"Class'{pkg}.{cls}'")
 
     def item(self, cls, x, y, floor):
         """Ammo, health, armour or powerup at the height the stock maps use."""
         h = 20 if cls.endswith("HealthVial") else 14.4 if cls.startswith("UTAmmo") else 44
         if cls.startswith("UTArmorPickup"):      # stock maps light these from just below, like the weapons
-            self.actor("UTArmorPickupLight", (x, y, floor + 32))
+            self.pickup_light("UTArmorPickupLight", (x, y, floor + 32))
         elif cls in ("UTPickupFactory_MediumHealth", "UTPickupFactory_SuperHealth"):
-            self.actor("UTHealthPickupLight", (x, y, floor + 32))
+            self.pickup_light("UTHealthPickupLight", (x, y, floor + 32))
         return self.actor(cls, (x, y, floor + h))
 
     # ------------------------------------------------------------------ output
@@ -404,7 +418,7 @@ End Actor""")
 End Actor"""
 
     def write(self, path):
-        out = ["Begin Map", "Begin Level NAME=PersistentLevel", self._loader()] + self._brushes + self._actors
+        out = ["Begin Map", "Begin Level NAME=PersistentLevel"] + ([self._loader()] if self.materials else []) + self._brushes + self._actors
         out += ["End Level", "Begin Surface", "End Surface", "End Map", ""]
         os.makedirs(os.path.dirname(os.path.abspath(path)), exist_ok=True)
         with open(path, "w", newline="\r\n") as f:

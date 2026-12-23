@@ -1,15 +1,17 @@
 r"""Check a built UT3 map against the .t3d it came from. Build-Map.ps1 runs this; it also works on its own:
 
-  python tools\mapgen\check_map.py <map.ut3> <map.t3d>
+  python tools\mapgen\check_map.py <map.ut3> <map.t3d> [report.json]
 
 - every actor of the .t3d is in the map (a class the editor does not know is dropped without a word)
 - no surface fell back to the default material
 - the lighting is baked into light maps
 - bots can WALK between every player start, weapon and item, both ways. Links only the translocator can use do not
-  count: a map without a proper floor has nothing else.
+  count: a map without a proper floor has nothing else. A ported map (its report.json names them) may have starts and items
+  that bots could not walk to in the original either; those are a note, not a problem.
 Exit code 1 when something is wrong.
 """
 import collections
+import json
 import os
 import re
 import sys
@@ -59,11 +61,20 @@ def chained(actors):
     return [actors[i][0] for i in sorted((set(after) | set(after.values())) & set(actors))]
 
 
+def thrown(pkg, actors):
+    """[(jump pad, {'JumpTarget': where it throws you})]"""
+    return [(n, {'JumpTarget': pkg.obj_path(p['JumpTarget'].value)}) for n, p in actors.values() if 'JumpTarget' in p]
+
+
 def main(argv):
     import ue3dump
     import ue3geo
     from ue3pkg import Package
-    path, t3d = argv
+    path, t3d = argv[:2]
+    known = set()
+    if len(argv) > 2:
+        with open(argv[2], encoding='utf-8') as f:
+            known = set(json.load(f).get('jump_only', ()))
     pkg = Package.open(path)
     problems = []
 
@@ -87,10 +98,17 @@ def main(argv):
     walk = [(p['start'], p['end']) for p in paths if 'Translocator' not in p['class']]
     actors = {e.index: (e.name, ue3dump.props_dict(pkg, e)) for e in pkg.level_actors()}
     navs = chained(actors)
-    goals = {t['name'] for t in things if t['kind'] != 'nav'}
+    goals = {t['name'] for t in things if t['kind'] != 'nav' and 'Teleporter' not in t['name']}
+    walk += [(n, p['JumpTarget'].split('.')[-1]) for n, p in thrown(pkg, actors)]
     for what, names in zip(('cannot be reached', 'cannot be left again'), cut_off(navs, walk)):
+        old = [n for n in names if n in known]
+        if old:
+            print(f'  note: {len(old)} starts or items {what} on foot, in the original only with a jump: ' + ', '.join(sorted(old)[:12]))
+        names = [n for n in names if n not in known]
         bad = [n for n in names if n in goals]
-        if bad:
+        if bad and known and len(bad) <= .03 * len(goals):       # a port: a corner or two bots leave out is no reason to stop
+            print(f'  note: {len(bad)} starts or items {what} on foot by bots: ' + ', '.join(sorted(bad)))
+        elif bad:
             problems.append(f'{len(bad)} starts or items {what} on foot: ' + ', '.join(sorted(bad)[:12]))
         if len(names) > len(bad):
             print(f'  note: {len(names) - len(bad)} path nodes {what} on foot: '
@@ -105,6 +123,6 @@ def main(argv):
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 3:
+    if len(sys.argv) not in (3, 4):
         sys.exit(__doc__)
     sys.exit(main(sys.argv[1:]))

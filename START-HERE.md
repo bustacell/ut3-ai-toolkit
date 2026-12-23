@@ -60,6 +60,7 @@ Some prompts to copy:
 - `/map-atlas Draw every Warfare map and tell me which has the most vehicles.`
 - `/map-gen Build the example arena and play it with bots.`
 - `/map-gen Make a small deathmatch map with a pit in the middle and the shield belt at the bottom.`
+- `/port-map Bring DM-Antalus from my UT2003 into UT3 and play it with bots.` (needs your own UT2003 as well)
 - `/bot-film Film eight Godlike bots on DM-Deck and cut the best 30 seconds.`
 - `Something went wrong. Read the last error and fix it.`
 

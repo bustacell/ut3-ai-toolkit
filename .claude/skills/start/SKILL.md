@@ -50,6 +50,7 @@ Offer three or four prompts they can type next, adapted to what worked:
 - "/map-atlas Draw every Warfare map and tell me which has the most vehicles."
 - "/bot-film Film eight bots on DM-Deck and cut the best 30 seconds." (the game takes the screen for a few minutes)
 - "/map-gen Build the example arena and play it with bots." (the UT3 editor and then the game open by themselves)
+- "/port-map Bring DM-Antalus from my UT2003 into UT3." (only if they own UT2003 too: `python tools/start.py --ut2003 "<folder>"`)
 
 Point them to START-HERE.md for the full list and the README for the details. Finish with one line on what is now
 set up and what is still missing.

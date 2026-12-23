@@ -2,8 +2,9 @@
 
     python tools/start.py              check everything and look for UT3 on this PC
     python tools/start.py --game DIR   store the UT3 folder in config.json
+    python tools/start.py --ut2003 DIR store a UT2003 folder too (only for porting maps with /port-map)
 
-Without options it only reads. --game and --player write config.json in this folder (an existing one is copied to
+Without options it only reads. --game, --ut2003 and --player write config.json in this folder (an existing one is copied to
 config.json.bak first) and nothing else. The /start skill runs this script; it also works on its own.
 """
 import argparse
@@ -25,6 +26,10 @@ KEY = 'ut3Root'
 MARKERS = ['Binaries/UT3.exe', 'Binaries/Win32/UT3.exe']
 MAPS = 'UTGame/CookedPC/Maps'
 HINTS = ('ut3', 'tournament 3', 'unreal')
+
+
+def is_ut2003(path):
+    return (Path(path) / 'Maps').is_dir() and (Path(path) / 'System').is_dir() and any((Path(path) / 'Maps').glob('*.ut2'))
 
 
 def is_game(path):
@@ -87,6 +92,7 @@ def line(state, text, fix=None):
 def main(argv=None):
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument('--game', help='UT3 folder (the one with Binaries and UTGame)')
+    ap.add_argument('--ut2003', help='UT2003 folder (the one with Maps and System), only for porting maps')
     ap.add_argument('--player', help='your in-game name')
     ap.add_argument('--force', action='store_true', help='store the folder even if it does not look like UT3')
     a = ap.parse_args(argv)
@@ -97,6 +103,11 @@ def main(argv=None):
             sys.exit(f'{a.game} does not look like a UT3 folder (expected {MARKERS[0]} and {MAPS}). '
                      'Check the path, or add --force.')
         changes[KEY] = str(Path(a.game).resolve())
+    if a.ut2003:
+        if not is_ut2003(a.ut2003) and not a.force:
+            sys.exit(f'{a.ut2003} does not look like a UT2003 folder (expected Maps with .ut2 files and System). '
+                     'Check the path, or add --force.')
+        changes['ut2003Root'] = str(Path(a.ut2003).resolve())
     if a.player:
         changes['player'] = a.player
     if changes:
@@ -125,6 +136,10 @@ def main(argv=None):
         else:
             line('not found', 'UT3' + (f' (config.json says {value})' if value else ''),
                  'python tools/start.py --game "<folder>"   (the folder with Binaries and UTGame)')
+
+    old = (cfg or {}).get('ut2003Root')
+    if old:
+        line('ok' if is_ut2003(old) else 'not found', f'UT2003, for /port-map: {old}')
 
     print('\nNext:')
     if gone or not game:

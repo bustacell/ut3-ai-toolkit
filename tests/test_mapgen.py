@@ -71,7 +71,10 @@ class Library(unittest.TestCase):
         m.skylight((0, 0, 200))
         s = text_of(m)
         self.assertEqual(s.count('UseDirectLightMap=True'), 2)
-        self.assertNotIn('Default__PointLight', s)
+        # the light replaces the one of its template, or the game adds a second one of brightness 1
+        self.assertIn("      Brightness=2.0000\n", s)          # plans count half: see light_scale
+        self.assertIn("Components(2)=PointLightComponent'PointLightComponent_0'", s)
+        self.assertIn("ObjectArchetype=SkyLightComponent'Engine.Default__SkyLight:SkyLightComponent0'", s)
 
 
     def test_ctf_actors(self):

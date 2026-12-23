@@ -14,6 +14,26 @@ public static class UedWin {
   [DllImport("user32.dll", CharSet=CharSet.Unicode)] public static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, string l);
   [DllImport("user32.dll")] public static extern IntPtr SendMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
   [DllImport("user32.dll")] public static extern bool PostMessage(IntPtr h, uint m, IntPtr w, IntPtr l);
+  // After a critical error the editor sits there with a message box and every command sent to it waits forever.
+  // This closes it as soon as the error is in its log, so that the script goes on and can say what happened.
+  public static void Watch(int pid, string log) {
+    var start = System.Diagnostics.Process.GetProcessById(pid).StartTime;
+    var t = new System.Threading.Thread(() => {
+      while (true) {
+        System.Threading.Thread.Sleep(1000);
+        try {
+          var p = System.Diagnostics.Process.GetProcessById(pid);
+          if (p.HasExited || p.StartTime != start) return;
+          if (System.IO.File.GetLastWriteTime(log) < start) continue;
+          using (var f = new System.IO.FileStream(log, System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.ReadWrite | System.IO.FileShare.Delete)) {
+            f.Seek(Math.Max(0, f.Length - 6000), System.IO.SeekOrigin.Begin);
+            if (new System.IO.StreamReader(f).ReadToEnd().Contains("Critical: appError called")) { p.Kill(); return; }
+          }
+        } catch (ArgumentException) { return; } catch (System.IO.IOException) { }
+      }
+    });
+    t.IsBackground = true; t.Start();
+  }
   public static string Cls(IntPtr h) { var s = new StringBuilder(256); GetClassName(h, s, 256); return s.ToString(); }
   public static string Txt(IntPtr h) { var s = new StringBuilder(512); GetWindowText(h, s, 512); return s.ToString(); }
   public static List<IntPtr> Tops(uint pid) {

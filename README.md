@@ -18,7 +18,7 @@
 Tools for Unreal Tournament 3, built the same way as the UT99, UT2003, UT2004 and UT4 AI Toolkits but kept apart
 from them (different engine generation, different file formats).
 
-**Status: the map atlas, map generation and bot films work.** The atlas draws top-down floor plans (PNG + SVG) of every stock UT3 map, Titan Pack
+**Status: the map atlas, map generation, map ports from UT2003 and bot films work.** The atlas draws top-down floor plans (PNG + SVG) of every stock UT3 map, Titan Pack
 included, with items, spawns, flags, Warfare nodes and links, vehicles, teleporters, jump pads, lifts and the bots'
 paths, and exports them as website data.
 
@@ -70,6 +70,27 @@ and need no extra start option. The file only refers to the game's own materials
 `tools\mapgen\t3d.py` has the shapes (boxes, ramps, prisms, pyramids, stairs), lights, stock meshes, items and jump
 pads, flag bases and team starts for CTF maps. `Film-Map.ps1` takes pictures from camera points in the map, flies through
 it or films a bot match (compile its camera once with `Build-ForgeCam.ps1`). In an agent, `/map-gen` follows the whole way from an idea to a tested map.
+
+## Maps from UT2003
+
+You own both games? Then a UT2003 map can live in UT3: same shapes, same textures, same light, with UT3's weapons, bots
+and physics.
+
+```powershell
+python tools\start.py --ut2003 C:\Games\UT2003             # once: writes ut2003Root into config.json
+.\tools\portmap\Port-Map.ps1 -Map DM-Antalus              # reads it, writes it, builds it: DM-Antalus-2K3
+.\tools\mapgen\Play-Map.ps1 -Map DM-Antalus-2K3           # a match with bots, pictures
+```
+
+There is no common file format, so nothing is imported. `port_map.py` reads the UT2003 packages and writes UT3 ones:
+meshes with every corner in place, textures bit by bit, shaders as material graphs, terrain with its layers and grass,
+water, sky, distance fog, and lamps whose strength is solved from the light the old map has stored on its surfaces.
+Lifts and doors become movers with real Kismet that bots know how to use. The UT3 editor then builds the level by itself
+and a checker looks for anything lost on the way.
+
+What does not come along: adrenaline (UT3 has none), particles, sounds of the place, decals. Bots walk; a jump somebody
+set by hand for UT2003's bots has no counterpart. **The maps and textures belong to their makers: a port is for your own
+PC, please do not upload it.** In an agent, type `/port-map`.
 
 ## Bot film
 

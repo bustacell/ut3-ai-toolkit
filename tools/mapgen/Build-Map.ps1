@@ -5,9 +5,10 @@
 # entries with window messages: no mouse, no keyboard focus.
 # Not used: `UT3.exe run editor.rebuildmap`. It needs no window, but the map it saves draws triangles with the wrong
 # material and light.
+# -Pre, -Post: text files with editor commands to run before the import and between the import and the build.
 # The map goes to your own UT3 folder (Documents\My Games\Unreal Tournament 3\UTGame\Unpublished), not into the install.
 # A map of the same name there is kept as output\mapgen\<Map>.previous.ut3.
-param([Parameter(Mandatory)][string]$T3D, [Parameter(Mandatory)][string]$Map, [string]$Root, [string]$Pre)
+param([Parameter(Mandatory)][string]$T3D, [Parameter(Mandatory)][string]$Map, [string]$Root, [string]$Pre, [string]$Post, [string]$Report)
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'UedWin.ps1')
 $repo = Split-Path (Split-Path $PSScriptRoot)
@@ -42,6 +43,7 @@ function Wait-For([scriptblock]$Test, [int]$Seconds, [string]$What) {
 Write-Host 'Starting the UT3 editor (its window opens for about a minute and closes again)...'
 $p = Start-Process -FilePath $exe -ArgumentList 'editor -useunpublished -forcelogflush' -WorkingDirectory $bin -PassThru
 try {
+    [UedWin]::Watch($p.Id, $log)
     [void](Wait-For { Get-UedControls $p.Id | Where-Object { $_.Class -eq '#32770' -and $_.Text -eq 'Tip of the Day' } |
                              Select-Object -First 1 } 120 'editor window')
     Start-Sleep 2
@@ -50,6 +52,7 @@ try {
     Write-Host "Importing $t3dFull..."
     Send-UedCommand $p.Id "MAP IMPORT FILE=$t3dFull"
     if ($p.HasExited) { throw "The UT3 editor crashed during the import. Log: $log" }
+    if ($Post) { foreach ($c in (Get-Content -LiteralPath $Post)) { if ($c.Trim()) { Send-UedCommand $p.Id $c.Trim() } } }
 
     $frame = Get-UedControls $p.Id | Where-Object { $_.Parent -eq 0 -and $_.Text -like 'Unreal Editor*' } | Select-Object -First 1
     Write-Host 'Building geometry, bot paths and lighting...'
@@ -73,8 +76,12 @@ try {
     if (-not $p.HasExited) { Stop-Process -Id $p.Id -Force; [void]$p.WaitForExit(10000) }
 }
 
+Copy-Item -LiteralPath $log -Destination (Join-Path $work "$Map.build.log") -Force     # the next start of UT3 overwrites it
 Select-String -LiteralPath $log -Pattern '^(Error|Critical):' | Select-Object -Last 8 | ForEach-Object Line
-& python (Join-Path $PSScriptRoot 'check_map.py') $out $t3dFull
+& python (Join-Path $PSScriptRoot 'check_map.py') $out $t3dFull @($Report | Where-Object { $_ })
 $bad = $LASTEXITCODE
+$broken = Select-String -LiteralPath $log -Pattern 'Failed to compile Material (\S+) for platform PC-D3D-SM3' |
+    ForEach-Object { $_.Matches[0].Groups[1].Value } | Sort-Object -Unique
+if ($broken) { "  PROBLEM: UT3 cannot compile these materials and shows a checkerboard instead: $($broken -join ', ')"; $bad = 1 }
 "saved $out ($([math]::Round((Get-Item -LiteralPath $out).Length / 1KB)) KB)"
 exit $bad
