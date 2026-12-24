@@ -20,9 +20,18 @@ def split_levels(floors, cuts=None, bin_size=32.0, min_gap=96.0, min_share=0.004
     return [dict(name=f'Level {i + 1}', z0=edges[i], z1=edges[i + 1]) for i in range(len(edges) - 1)]
 
 
+def union(polys):
+    """Union of polygons. Thousands of almost touching edges can make GEOS give up ("Ring edge missing"): then once
+    more on a 0.01 unit grid, which is far finer than anything the level split looks at."""
+    import shapely
+    try:
+        return shapely.union_all(polys)
+    except shapely.errors.GEOSException:
+        return shapely.union_all(polys, grid_size=0.01)
+
+
 def auto_cuts(floors, bin_size, min_gap, min_share, max_levels):
     from shapely.geometry import Polygon
-    from shapely.ops import unary_union
     polys = []
     for f in floors:
         try:
@@ -72,8 +81,8 @@ def auto_cuts(floors, bin_size, min_gap, min_share, max_levels):
     cands = []
     for c0, c1 in zip(clusters, clusters[1:]):
         z = lo + ((c0[1] + 1 + c1[0]) / 2.0) * bin_size
-        below = unary_union([pg for zz, pg in polys if zz < z])
-        above = unary_union([pg for zz, pg in polys if zz >= z and zz < lo + (c1[1] + 1) * bin_size])
+        below = union([pg for zz, pg in polys if zz < z])
+        above = union([pg for zz, pg in polys if zz >= z and zz < lo + (c1[1] + 1) * bin_size])
         ov = below.intersection(above).area if not below.is_empty and not above.is_empty else 0.0
         # real stacking: a good part of the upper floors lies over lower ones, and that is a sizeable area
         # (crate tops and small ledges over a floor are not a level of their own)
