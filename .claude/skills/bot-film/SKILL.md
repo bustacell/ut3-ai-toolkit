@@ -29,6 +29,10 @@ Needs: ffmpeg 8 or newer on PATH; for the reel `python -m pip install opencv-pyt
 4. **Reel.** `python tools\mapgen\film_pick.py reel.mp4 take1.mp4 take2.mp4 --seconds 60`
    Writes the reel (1920x1080, 60 fps), `reel_sheet.png` (middle of every clip) and `reel.clips.json` (where each clip
    comes from). Look at the sheet. Kills on camera raise a clip's score (`--kill 0.6`; 0 = by the picture only).
+5. **Before a film goes out** (a reel, or anything cut from it), check the finished file:
+   `python tools\flash_check.py reel.mp4` (too many flashes can trigger seizures) and, if it has sound,
+   `python tools\av_sync.py reel.mp4`. Exit code 1 = fix it first; 2 from `av_sync.py` = **not measured, not passed**.
+   What to do then, and tips for longer films: `docs/FINISH-A-FILM.md`.
 
 ## The director
 
