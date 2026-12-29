@@ -74,6 +74,12 @@ class Curves(unittest.TestCase):
         self.assertAlmostEqual(av_sync.onset(e, r, 250, 550), 400, delta=3)
         self.assertAlmostEqual(av_sync.onset(e, r, 250, 550, near=310), 300, delta=3)
 
+    def test_steepest_rise_at_the_edge(self):
+        e = np.full(400, .01)
+        r = np.zeros(400)
+        r[199], r[205] = .5, .9                                                                  # goes on past the window
+        self.assertIsNotNone(av_sync.onset(e, r, 100, 200, near=150))
+
     def test_a_flash_is_a_jump_a_cut_and_a_camera_move_are_not(self):
         frames = [np.frombuffer(b, np.uint8).reshape(H, W).astype(np.float32) for b in picture()][:240]
         diff = np.array([0.0] + [np.abs(b - a).mean() for a, b in zip(frames, frames[1:])])

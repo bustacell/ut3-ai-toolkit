@@ -89,7 +89,7 @@ def onset(e, r, a, b, near=None):
     if r[i] <= 1e-4:                                     # -80 dB: silence
         return None
     if near is not None:
-        strong = [j for j in range(a, b) if r[j] >= 0.6 * r[i] and r[j] == r[max(j - 15, a):j + 16].max()]
+        strong = [j for j in range(a, b) if r[j] >= 0.6 * r[i] and r[j] == r[max(j - 15, a):min(j + 16, b)].max()]
         i = min(strong, key=lambda j: abs(j - near))
     s = e[i - 10:i + 11]
     lo, hi = s[0], s.max()

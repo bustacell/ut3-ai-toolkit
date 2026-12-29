@@ -37,7 +37,9 @@ if ($Sound) {
     $dur -= Get-Sec $raw.format.start_time 'recording start'
     $off = [double](Get-Content -LiteralPath "$Wav.json" -Raw | ConvertFrom-Json).start_epoch - (Get-Sec $v.start_time 'first frame time')
     Write-Host ("sound starts {0} s after the first frame" -f $off.ToString('N3', $inv))
-    $inputs += '-itsoffset', $off.ToString($inv), '-i', $Wav
+    # sound that began first: skip its head. A negative -itsoffset with -t would shorten its end by the same amount
+    if ($off -lt 0) { $inputs += '-ss', (-$off).ToString('F4', $inv), '-i', $Wav }
+    else { $inputs += '-itsoffset', $off.ToString('F4', $inv), '-i', $Wav }
     # the MKV kept the real frame times (variable rate): made steady here, at the take's frame rate
     $encode = @('-map', '0:v:0', '-map', '1:a:0', '-fps_mode', 'cfr', '-r', "$Fps", '-c:v', 'libx264', '-preset', 'veryfast',
                 '-crf', '16', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-b:a', '256k')

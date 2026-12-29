@@ -50,6 +50,10 @@ lists as heard differently are worth a listen (names are often only misheard).
   seed. Only then can a piece be rendered again, or several at once, without a visible joint.
 - **Render in pieces that can restart.** Write each piece under a temporary name and rename it when it is complete;
   after a crash the same command renders only what is missing.
+- **Chain long jobs by exit code** (`render && join && check`), never by waiting for a line in a log: when the first job
+  dies without a word, the next one waits for hours.
+- **Look at dark scenes ten times brighter once.** A glow that is enlarged from a tiny picture leaves faint squares around
+  every light, which a good screen shows. Enlarge it with a smooth (B-spline) filter.
 - **Keep the pieces in 10 bits** and encode the delivery once, or dark gradients break into bands. Name the colours in
   every encode, or players guess: `-colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv`.
 - **Measure before the long render.** Do a few seconds at full size first, with as many pieces at once as you plan, and
