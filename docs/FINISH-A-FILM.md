@@ -33,6 +33,10 @@ python tools/subtitles.py SCRIPT.txt FILM.srt --audio VOICE.wav      subtitles, 
 It needs `pip install faster-whisper`. The text comes from the script and the times from the spoken words; the places it
 lists as heard differently are worth a listen (names are often only misheard).
 
+**Text that types along with the voice:** give every letter its second and let the program stop when a letter comes before
+the one in front of it. A single wrong word number made one small "a" appear more than a second after the words behind it;
+three reviews of the moving picture missed it, a row of stills showed it.
+
 ## Things that looked like mistakes
 
 - **A hard teleport reads as a bad cut** to anyone who doesn't know the game. Cover the jump: cloud, fog, a flash, a
@@ -57,6 +61,13 @@ lists as heard differently are worth a listen (names are often only misheard).
 - **Keep the pieces in 10 bits** and encode the delivery once, or dark gradients break into bands. Name the colours in
   every encode, or players guess: `-colorspace bt709 -color_primaries bt709 -color_trc bt709 -color_range tv`.
 - **Measure before the long render.** Do a few seconds at full size first, with as many pieces at once as you plan, and
-  look at the speed and the free memory. Four pieces that fit at 1080p can fill the memory in 4K and crawl.
+  look at the speed and the free memory. Four pieces that fit at 1080p can fill the memory in 4K and crawl: once four
+  at a time took 5:25 minutes for what one after the other did in 3:13.
+- **Count the pictures of every piece before you join, and of the film after it.** An encoder that dies halfway can leave
+  a file that plays (once 370 of 639 pictures, with nothing but an `OSError` in the log).
+  `ffprobe -v error -select_streams v -count_packets -show_entries stream=nb_read_packets -of csv=p=0 FILE` counts them
+  in a second.
+- **Join by encoding again** (FFmpeg's `concat` filter), not by copying the streams (`-c copy`): the copy lost a picture at
+  the joint. So render the pieces at a higher quality than the film needs.
 - **Judge thumbnails at 320 pixels wide.** That is how viewers meet them; YouTube covers the lower right corner with
   the length.
