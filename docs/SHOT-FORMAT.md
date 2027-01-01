@@ -35,9 +35,13 @@ because every tool can play them back exactly and nothing depends on one tool's 
 ```
 python tools\shotfile.py info SHOT.shot.json
 python tools\shotfile.py convert IN OUT [--fps 30] [--kdt 0.05] [--map NAME]
+python tools\shotfile.py smooth VIEWS.txt OUT.shot.json --seconds 10 [--fps 30] [--map NAME]
 python tools\shotfile.py plan SHOT.shot.json OUTDIR              (UT99: in-game capture plan)
 blender -b -P tools\shot_camera.py -- SHOT.shot.json --scene MAP.gltf --out DIR [--every 60 | --video]
 ```
+
+`smooth` makes a calm camera move from a few viewpoints you chose: a text file with one `p=x,y,z at=x,y,z fov=F` line
+each. The camera flies a curve through all of them at an even speed, with a slow start and end.
 
 `convert` reads and writes `*.shot.json`, `*.frames.json` (a list of frames, or `{"fps": .., "frames": [..]}`) and
 key files (`*.keys.txt`, `*.ddpath.txt`: one `p=x,y,z at=x,y,z fov=F roll=R` line every `--kdt` seconds). In the

@@ -1,12 +1,14 @@
 <!-- Shared file of the UT AI toolkits: one copy serves several games. Change it in the toolkit core, then sync. -->
 # Before a film goes out
 
-Run the three checks on the finished file, after the last cut and the last encode (FFmpeg, `opencv-python`, `numpy`):
+Run these checks on the finished file, after the last cut and the last encode (FFmpeg, `opencv-python`, `numpy`):
 
 ```
 python tools/flash_check.py FILM.mp4      more than three flashes a second can trigger seizures; names the seconds
 python tools/av_sync.py FILM.mp4          does every hit sound when it is seen?
 python tools/film_gaps.py FILM.mp4        silence, black or standing pictures nobody planned?
+python tools/frame_check.py FILM.mp4 --sheet odd.jpg      faults of one to three pictures
+python tools/subtitle_preview.py FILM.mp4 FILM.srt       what do the subtitles cover?
 python tools/fit_size.py FILM.mp4 --mb 30      if needed: a copy under a size limit (chat, mail)
 ```
 
@@ -23,6 +25,12 @@ python tools/fit_size.py FILM.mp4 --mb 30      if needed: a copy under a size li
 - **Gaps:** `film_gaps.py` lists each place with its time and exits with 1 until every one is explained. Look at all of
   them, fix the holes, and name the planned ones (a title card, a dark pause) with `--ok 210-214,247-252`. Read the
   whole list: a list cut off with `head` or `tail` has already hidden a real hole.
+- **Faults of one to three pictures:** `frame_check.py` lists them and puts before, fault and after next to each other.
+  Flashes and fast runners are listed too, so look at the sheet, fix the broken ones and name the others with `--ok`. Run
+  it on the **recorded pictures of every shot before the edit** (it reads folders): a picture with a black quarter stood in
+  a finished film although stills of every cut had been looked at, and was found by the last reviewer.
+- **Subtitles over lettering:** `subtitle_preview.py` shows every subtitle over the film. Lettering that matters stays out of
+  the lowest 16 % in the middle of the picture, and so does the row of a table the narrator is talking about.
 
 ## A film with a narrator
 
@@ -45,6 +53,14 @@ three reviews of the moving picture missed it, a row of stills showed it.
   finale starts later when the opening grows, and leaves silence. Run `film_gaps.py` again after every change of length.
 - **Someone asked a question? Answer it in the picture.** Name the place, show the exact thing they asked about, and only
   then tell the story behind it.
+- **A document that is cut off looks like a mistake.** Show the heading and the whole sentence or table row, move the focus
+  with the marker, and don't end the picture in the middle of a word.
+- **Steps and shots belong to what moves.** Footsteps go on for a second after someone has stopped, and everybody hears it.
+  Take the times from the game's log or from the picture, and check them again when a shot is shortened.
+- **Say what is re-created.** Label scenes that were made for the film, above all right after a real document, and give
+  stand-ins invented names: a real player's name on an extra reads as a claim about that player.
+- **Let one reviewer watch it cold.** Give them the film before any note or plan, and ask for five sentences on what it said.
+  Whatever is missing or wrong in those sentences is not in the film yet.
 
 ## For films longer than a reel
 

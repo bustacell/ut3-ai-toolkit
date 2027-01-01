@@ -32,6 +32,8 @@ Needs: ffmpeg 8 or newer on PATH; for the reel `python -m pip install opencv-pyt
 5. **Before a film goes out** (a reel, or anything cut from it), check the finished file:
    `python tools\flash_check.py reel.mp4` (too many flashes can trigger seizures) and, if it has sound,
    `python tools\av_sync.py reel.mp4`. Exit code 1 = fix it first; 2 from `av_sync.py` = **not measured, not passed**.
+   `python tools\frame_check.py reel.mp4 --sheet odd.jpg` shows faults that last only one to three pictures; with subtitles,
+   `python tools\subtitle_preview.py reel.mp4 reel.srt` shows what they cover.
    What to do then, and tips for longer films: `docs/FINISH-A-FILM.md`.
 
 ## The director

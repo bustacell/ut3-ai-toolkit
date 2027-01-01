@@ -21,6 +21,9 @@ tool's curve; use resample() for another frame rate. A whole film is several sho
   python tools\shotfile.py convert IN OUT [--fps 60] [--kdt 0.05] [--map NAME]
       IN/OUT by name: *.shot.json, *.frames.json (list of {p, at, fov[, roll]}), *.keys.txt or *.ddpath.txt
       (one "p=x,y,z at=x,y,z fov=F roll=R" line every --kdt seconds, the UT99 DDCam/DDFly key format)
+  python tools\shotfile.py smooth KEYS.txt OUT.shot.json --seconds 10 [--fps 30] [--map NAME]
+      a calm camera move through a few viewpoints you chose: one "p=x,y,z at=x,y,z fov=F roll=R" line each (fov and
+      roll can be left out). Even speed along a curve through all of them, slow start and slow end (--no-ease: even)
   python tools\shotfile.py plan SHOT.shot.json OUTDIR [--kdt 0.05]
       route.json + flight.keys.txt for the UT99 in-game capture (Render-Flythrough.ps1 -Plan OUTDIR)
 
@@ -150,6 +153,49 @@ def resample(shot, fps):
     return out
 
 
+def _curve(a, b, c, d, u):
+    return [.5 * (2 * q + (r - p) * u + (2 * p - 5 * q + 4 * r - s) * u * u + (3 * q - p - 3 * r + s) * u ** 3)
+            for p, q, r, s in zip(a, b, c, d)]
+
+
+def smooth(views, seconds, fps, ease=True, **meta):
+    """A camera move through a few viewpoints (frames): a Catmull-Rom curve, flown at even speed, eased at both ends."""
+    if len(views) < 2:
+        raise ValueError('a camera move needs at least two viewpoints')
+    if seconds <= 0 or fps <= 0:
+        raise ValueError('seconds and fps must be positive')
+    rows = []
+    for v in views:                                              # place, direction, lens and roll travel together
+        d = [q - p for p, q in zip(v['p'], v['at'])]
+        n = math.sqrt(sum(x * x for x in d))
+        if not n:
+            raise ValueError('a viewpoint looks at its own place (p equals at)')
+        rows.append(v['p'] + [x / n for x in d] + [v.get('fov', 90.0), v.get('roll', 0.0)])
+    mirror = lambda a, b: [2 * x - y for x, y in zip(a, b)]                                        # noqa: E731
+    rows = [mirror(rows[0], rows[1])] + rows + [mirror(rows[-1], rows[-2])]
+    fine, run, step = [], [0.0], 64
+    for i in range(len(views) - 1):
+        fine += [_curve(*rows[i:i + 4], k / step) for k in range(step)]
+    fine.append(rows[-2])
+    for a, b in zip(fine, fine[1:]):                             # a turn on the spot counts as way too: 1 degree = 4 units
+        move = math.dist(a[:3], b[:3])
+        turn = math.degrees(math.dist(a[3:6], b[3:6]))
+        run.append(run[-1] + move + 4 * turn + abs(a[6] - b[6]) + abs(a[7] - b[7]))
+    n, out, j = round(seconds * fps) + 1, [], 0
+    for i in range(n):
+        u = i / max(1, n - 1)
+        if ease:
+            e = .2                                               # share of the time for speeding up, and for slowing down
+            u = (u * u / (2 * e) if u < e else u - e / 2 if u < 1 - e else 1 - e - (1 - u) ** 2 / (2 * e)) / (1 - e)
+        s = u * run[-1]
+        while j < len(run) - 2 and run[j + 1] < s:
+            j += 1
+        k = (s - run[j]) / (run[j + 1] - run[j]) if run[j + 1] > run[j] else 0.0
+        v = _lerp(fine[j], fine[j + 1], min(1.0, max(0.0, k)))
+        out.append(frame(v[:3], [p + 1000 * d for p, d in zip(v[:3], v[3:6])], v[6], v[7]))
+    return new(out, fps, **meta)
+
+
 # ---------- other formats ----------
 
 def to_keys(shot, kdt):
@@ -230,7 +276,7 @@ def plan(shot, outdir, kdt=0.05):
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description='Camera shot files: info, convert, plan.')
+    ap = argparse.ArgumentParser(description='Camera shot files: info, convert, smooth, plan.')
     sp = ap.add_subparsers(dest='cmd', required=True)
     p = sp.add_parser('info')
     p.add_argument('shot')
@@ -239,6 +285,14 @@ def main(argv=None):
     p.add_argument('dst')
     p.add_argument('--fps', type=float, help='frame rate of the output .shot.json/.frames.json (resamples)')
     p.add_argument('--kdt', type=float, default=0.05, help='seconds between keys of a keys.txt input or output')
+    p.add_argument('--map')
+    p.add_argument('--game')
+    p = sp.add_parser('smooth')
+    p.add_argument('src')
+    p.add_argument('dst')
+    p.add_argument('--seconds', type=float, required=True)
+    p.add_argument('--fps', type=float, default=30.0)
+    p.add_argument('--no-ease', action='store_true', help='even speed from the first picture to the last')
     p.add_argument('--map')
     p.add_argument('--game')
     p = sp.add_parser('plan')
@@ -258,6 +312,16 @@ def main(argv=None):
         if a.fps and a.fps != s['fps']:
             s = resample(s, a.fps)
         write_any(s, a.dst, kdt=a.kdt)
+        print(f'{a.dst}: {len(s["frames"])} frames, {duration(s):.2f} s')
+        return 0
+    if a.cmd == 'smooth':
+        meta = {k: v for k, v in (('map', a.map), ('game', a.game)) if v}
+        name = re.sub(r'\.shot\.json$', '', os.path.basename(a.dst))
+        try:
+            s = smooth(read_any(a.src)['frames'], a.seconds, a.fps, not a.no_ease, name=name, source='shotfile.py smooth', **meta)
+        except ValueError as e:
+            raise SystemExit(str(e))
+        save(s, a.dst)
         print(f'{a.dst}: {len(s["frames"])} frames, {duration(s):.2f} s')
         return 0
     kdt, n = plan(load(a.shot), a.outdir, a.kdt)
